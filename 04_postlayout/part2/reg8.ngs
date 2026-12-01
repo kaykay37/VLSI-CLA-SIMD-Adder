@@ -1,0 +1,108 @@
+* reg8.ngs : delays of given transitions in the registered 8-bit circuit (in-circuit tclk-q and tpd).
+* Expects "set deck = reg8_sic_<blk>.sp", the vectors a1l a2l b1l b2l c1l c2l m1l m2l
+* and npairs (let) before it; optional "set tclk = <period>" to change the clock period (phase sweep).
+* One line per transition:
+*   R n a1 b1 c1 m1 a2 b2 c2 m2 tcqmax tpd dck
+* tcqmax = largest clock-pin-to-Q delay among the changing input flip-flops (each from its own clock pin);
+* tpd = from the EARLIEST changing Q (block input) to the last 50% crossing of any block output;
+* dck = from the launching clock edge at the clock pins (all drivers identical) to that last crossing.
+source $deck
+* launching edge (source) at tl0 = 0.2 ns + one period; simulation to 2.4 ns after it
+let tl0 = 1.5e-9
+if $?tclk
+  let hi = $tclk / 2 - 50e-12
+  alter vclk pulse = [ 0 1.8 0.2n 50p 50p $&hi $tclk ]
+  let tl0 = 0.2e-9 + $tclk
+end
+let tend = tl0 + 2.4e-9
+compose pw values 1 2 4 8 16 32 64 128
+let n = 0
+while n lt npairs
+  let i = 0
+  foreach nm a0 a1 a2 a3 a4 a5 a6 a7
+    let v1 = 1.8 * (floor(a1l[n] / pw[i]) % 2)
+    let v2 = 1.8 * (floor(a2l[n] / pw[i]) % 2)
+    alter v$nm pulse = [ $&v1 $&v2 0.85n 50p 50p 10n 20n ]
+    let i = i + 1
+  end
+  let i = 0
+  foreach nm b0 b1 b2 b3 b4 b5 b6 b7
+    let v1 = 1.8 * (floor(b1l[n] / pw[i]) % 2)
+    let v2 = 1.8 * (floor(b2l[n] / pw[i]) % 2)
+    alter v$nm pulse = [ $&v1 $&v2 0.85n 50p 50p 10n 20n ]
+    let i = i + 1
+  end
+  let v1 = 1.8 * c1l[n]
+  let v2 = 1.8 * c2l[n]
+  alter vcin0 pulse = [ $&v1 $&v2 0.85n 50p 50p 10n 20n ]
+  let v1 = 1.8 * m1l[n]
+  let v2 = 1.8 * m2l[n]
+  alter vmode pulse = [ $&v1 $&v2 0.85n 50p 50p 10n 20n ]
+  tran 1p $&tend 0 2p
+  meas tran tck when v(ck_cin0)=0.9 rise=1 from=$&tl0
+  let tin = 10
+  let tcqm = 0
+  let i = 0
+  foreach nm a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7
+    if i lt 8
+      let ch = (floor(a1l[n] / pw[i]) % 2) ne (floor(a2l[n] / pw[i]) % 2)
+    else
+      let ch = (floor(b1l[n] / pw[i - 8]) % 2) ne (floor(b2l[n] / pw[i - 8]) % 2)
+    end
+    if ch
+      meas tran tx when v($nm)=0.9 cross=1 from=$&tl0
+      meas tran tk when v(ck_$nm)=0.9 rise=1 from=$&tl0
+      if tx lt tin
+        let tin = tx
+      end
+      if tx - tk gt tcqm
+        let tcqm = tx - tk
+      end
+    end
+    let i = i + 1
+  end
+  if c1l[n] ne c2l[n]
+    meas tran tx when v(cin0)=0.9 cross=1 from=$&tl0
+    if tx lt tin
+      let tin = tx
+    end
+    if tx - tck gt tcqm
+      let tcqm = tx - tck
+    end
+  end
+  if m1l[n] ne m2l[n]
+    meas tran tx when v(mode)=0.9 cross=1 from=$&tl0
+    if tx lt tin
+      let tin = tx
+    end
+    if tx - tck gt tcqm
+      let tcqm = tx - tck
+    end
+  end
+  let tlast = 0
+  foreach o s0 s1 s2 s3 s4 s5 s6 s7 cout0 cout1
+    meas tran vi find v($o) at=$&tin
+    meas tran vmx max v($o) from=$&tin to=$&tend
+    meas tran vmn min v($o) from=$&tin to=$&tend
+    let crossed = ((vi lt 0.9) and (vmx gt 0.9)) or ((vi gt 0.9) and (vmn lt 0.9))
+    if crossed
+      meas tran tl when v($o)=0.9 cross=last
+      if tl gt tlast
+        let tlast = tl
+      end
+    end
+  end
+  let tpd = tlast - tin
+  let dck = tlast - tck
+  let x1 = a1l[n]
+  let x2 = b1l[n]
+  let x3 = c1l[n]
+  let x4 = m1l[n]
+  let x5 = a2l[n]
+  let x6 = b2l[n]
+  let x7 = c2l[n]
+  let x8 = m2l[n]
+  echo "R $&n $&x1 $&x2 $&x3 $&x4 $&x5 $&x6 $&x7 $&x8 $&tcqm $&tpd $&dck"
+  destroy all
+  let n = n + 1
+end

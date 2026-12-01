@@ -1,0 +1,32 @@
+* cla_dly.ngs : carry block delays (I.5c), 50%-50% from the toggling input pin to c1..c4.
+* Run from this folder:  (echo "set deck = cla_dly.sp"; cat cla_dly.ngs) | ngspice -p   (or cla_dly_pex.sp)
+* Prints "D <case> <output> <edge of the input> <delay in s>"; -1 means the output does not switch.
+source $deck
+* case 1 = A (propagate, c0 toggles), case 2 = B (generate, gb0 toggles); ngspice "if" compares numbers only
+foreach cs 1 2
+  if $cs eq 1
+    alterparam c0l=0
+    alterparam c0h=1.8
+    alterparam g0l=1.8
+    alterparam g0h=1.8
+    set inp = c0
+  else
+    alterparam c0l=0
+    alterparam c0h=0
+    alterparam g0l=1.8
+    alterparam g0h=0
+    set inp = gb0
+  end
+  reset
+  run
+  foreach o c1 c2 c3 c4
+    let dr = -1
+    let df = -1
+    meas tran dr trig v($inp) val=0.9 cross=1 targ v($o) val=0.9 td=1.05n cross=1
+    meas tran df trig v($inp) val=0.9 cross=2 targ v($o) val=0.9 td=3.05n cross=1
+    echo "D $cs $o in1 $&dr"
+    echo "D $cs $o in2 $&df"
+  end
+  destroy all
+end
+quit

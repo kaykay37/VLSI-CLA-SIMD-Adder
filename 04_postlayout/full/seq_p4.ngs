@@ -1,0 +1,6 @@
+* seq_p4.ngs : vector lists of the post-layout sequence (fig1i_seq_pex.sp, fig1i_seq_cut.sp) for the checkers
+* fig1i_func.ngs, fmax_sweep.ngs, fmax_decomp.ngs and power.ngs. Prepend it on the ngspice pipe:
+*   (echo 'set deck = fig1i_seq_pex.sp'; cat seq_p4.ngs fmax_sweep.ngs) | ngspice -p
+set va_l = "0 8 15 15 15 15 0 0 4 10 6 9 3 12 5 14 1 11 15 11 0 0 1 8"
+set vb_l = "1 15 0 0 0 15 0 4 4 5 3 7 12 10 11 1 1 1 1 6 15 0 0 15"
+set vc_l = "1 0 0 1 0 1 0 1 1 0 1 0 1 0 1 1 0 0 0 1 1 0 0 0"

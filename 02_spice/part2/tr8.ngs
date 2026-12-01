@@ -1,0 +1,106 @@
+* tr8.ngs : delays of given input transitions of the combinational 8-bit block (II.3, II.4a)
+* Expects "set deck = <deck>" and the vectors a1l a2l b1l b2l c1l c2l m1l m2l (start/end values
+* of A, B, cin0, SIMD_MODE) and npairs (let) before it. One output line per transition:
+*   T n a1 b1 c1 m1 a2 b2 c2 m2 d_s0 .. d_s7 d_cout0 d_cout1 dmax
+* d_x = time from the EARLIEST 50% crossing among the changing block inputs (after the drivers)
+* to the last 50% crossing of output x (-1 if x does not cross); dmax = largest d_x.
+source $deck
+* optional gating-cell sizes for the sizing study: set gn, gi before this script
+if $?gn
+  alterparam sc_gn=$gn
+  alterparam sc_gi=$gi
+  reset
+end
+* optional buffer sizes for the buffered-baseline sweep: set ba, bb before this script
+if $?ba
+  alterparam sc_ba=$ba
+  alterparam sc_bb=$bb
+  reset
+end
+compose pw values 1 2 4 8 16 32 64 128
+let n = 0
+while n lt npairs
+  let i = 0
+  foreach nm a0 a1 a2 a3 a4 a5 a6 a7
+    let v1 = 1.8 * (floor(a1l[n] / pw[i]) % 2)
+    let v2 = 1.8 * (floor(a2l[n] / pw[i]) % 2)
+    alter v$nm pulse = [ $&v1 $&v2 1n 50p 50p 10n 20n ]
+    let i = i + 1
+  end
+  let i = 0
+  foreach nm b0 b1 b2 b3 b4 b5 b6 b7
+    let v1 = 1.8 * (floor(b1l[n] / pw[i]) % 2)
+    let v2 = 1.8 * (floor(b2l[n] / pw[i]) % 2)
+    alter v$nm pulse = [ $&v1 $&v2 1n 50p 50p 10n 20n ]
+    let i = i + 1
+  end
+  let v1 = 1.8 * c1l[n]
+  let v2 = 1.8 * c2l[n]
+  alter vcin0 pulse = [ $&v1 $&v2 1n 50p 50p 10n 20n ]
+  let v1 = 1.8 * m1l[n]
+  let v2 = 1.8 * m2l[n]
+  alter vmode pulse = [ $&v1 $&v2 1n 50p 50p 10n 20n ]
+  run
+  let tin = 10
+  let i = 0
+  foreach nm a0 a1 a2 a3 a4 a5 a6 a7
+    if (floor(a1l[n] / pw[i]) % 2) ne (floor(a2l[n] / pw[i]) % 2)
+      meas tran tx when v($nm)=0.9 cross=1 from=1n
+      if tx lt tin
+        let tin = tx
+      end
+    end
+    let i = i + 1
+  end
+  let i = 0
+  foreach nm b0 b1 b2 b3 b4 b5 b6 b7
+    if (floor(b1l[n] / pw[i]) % 2) ne (floor(b2l[n] / pw[i]) % 2)
+      meas tran tx when v($nm)=0.9 cross=1 from=1n
+      if tx lt tin
+        let tin = tx
+      end
+    end
+    let i = i + 1
+  end
+  if c1l[n] ne c2l[n]
+    meas tran tx when v(cin0)=0.9 cross=1 from=1n
+    if tx lt tin
+      let tin = tx
+    end
+  end
+  if m1l[n] ne m2l[n]
+    meas tran tx when v(mode)=0.9 cross=1 from=1n
+    if tx lt tin
+      let tin = tx
+    end
+  end
+  let dmax = -1
+  set line = ""
+  foreach o s0 s1 s2 s3 s4 s5 s6 s7 cout0 cout1
+    meas tran vi find v($o) at=$&tin
+    meas tran vmx max v($o) from=$&tin to=4n
+    meas tran vmn min v($o) from=$&tin to=4n
+    let crossed = ((vi lt 0.9) and (vmx gt 0.9)) or ((vi gt 0.9) and (vmn lt 0.9))
+    if crossed
+      meas tran tl when v($o)=0.9 cross=last
+      let d = tl - tin
+      if d gt dmax
+        let dmax = d
+      end
+    else
+      let d = -1
+    end
+    set line = "$line $&d"
+  end
+  let x1 = a1l[n]
+  let x2 = b1l[n]
+  let x3 = c1l[n]
+  let x4 = m1l[n]
+  let x5 = a2l[n]
+  let x6 = b2l[n]
+  let x7 = c2l[n]
+  let x8 = m2l[n]
+  echo "T $&n $&x1 $&x2 $&x3 $&x4 $&x5 $&x6 $&x7 $&x8 $line $&dmax"
+  destroy all
+  let n = n + 1
+end

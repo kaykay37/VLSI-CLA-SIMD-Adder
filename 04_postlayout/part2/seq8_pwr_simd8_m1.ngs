@@ -1,0 +1,6 @@
+* vector lists of reg8_pwr_simd8_m1.sp for seq8.ngs (A, B, cin0, SIMD_MODE per vector)
+set va_l = "240 184 255 255 255 0 182 228 168 0 62 232"
+set vb_l = "0 15 0 0 255 0 216 38 112 178 114 55"
+set vc_l = "1 0 0 1 1 0 0 1 1 1 1 1"
+set vm_l = "1 1 1 1 1 1 1 1 1 1 1 1"
+let nvec = 12

@@ -1,0 +1,53 @@
+* cla_func.ngs : carry block check and plot (I.3c). Run from this folder: ngspice -p < cla_func.ngs
+* For every state n the expected carries are built bit by bit with c(i+1) = g_i + t_i.c_i
+* (g = !gb, t = !tb) and compared with c1..c4 read 50 ps before the next change
+* (1 above 90% VDD, 0 below 10% VDD). "set negtest" before running inverts the expected values.
+if $?negtest
+  let neg = 1
+else
+  let neg = 0
+end
+source cla_func.sp
+run
+compose pw values 1 2 4 8 16 32 64 128 256
+let nerr = 0
+let nchk = 0
+let n = 0
+while n lt 512
+  let tt = (n + 1) * 1e-9 - 50e-12
+  let c = n % 2
+  let i = 0
+  while i lt 4
+    let ig = i + 1
+    let it = i + 5
+    let g = 1 - floor(n / pw[ig]) % 2
+    let t = 1 - floor(n / pw[it]) % 2
+    let c = g + t * c - g * t * c
+    let want = c
+    if neg eq 1
+      let want = 1 - c
+    end
+    let ci = i + 1
+    set nd = "c$&ci"
+    meas tran vv find v($nd) at=$&tt
+    let bad = ((want eq 1) and (vv lt 1.62)) or ((want eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR n=$&n out=$nd want=$&want v=$&vv"
+    end
+    let nchk = nchk + 1
+    let i = i + 1
+  end
+  let n = n + 1
+end
+echo "SUMMARY $&n states, $&nchk carry checks, $&nerr errors"
+if neg eq 0
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=3
+  set curplottitle="Karthik-2025102038-I3-cla"
+  * window 0-32 ns: all t = 1 (tb = 0), gb counts and c0 toggles, so generate and propagate both show
+  hardcopy ../../../07_figures/p2/I3_cla_func.eps v(c0)+20 v(gb0)+17.5 v(gb1)+15 v(gb2)+12.5 v(gb3)+10 v(c1)+7.5 v(c2)+5 v(c3)+2.5 v(c4) xlimit 0 32n xlabel time ylabel voltage
+end
+quit

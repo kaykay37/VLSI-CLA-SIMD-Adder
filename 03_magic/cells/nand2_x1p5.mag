@@ -1,0 +1,81 @@
+magic
+tech scmos
+timestamp 1793776419
+<< checkpaint >>
+rect -71 29 103 259
+rect -67 -67 99 29
+<< nwell >>
+rect -4 96 36 192
+<< ntransistor >>
+rect 7 36 9 54
+rect 15 36 17 54
+<< ptransistor >>
+rect 7 102 9 120
+rect 15 102 17 120
+<< ndiffusion >>
+rect 6 36 7 54
+rect 9 36 15 54
+rect 17 36 18 54
+<< pdiffusion >>
+rect 6 102 7 120
+rect 9 102 10 120
+rect 14 102 15 120
+rect 17 102 18 120
+<< ndcontact >>
+rect 2 36 6 54
+rect 18 36 22 54
+<< pdcontact >>
+rect 2 102 6 120
+rect 10 102 14 120
+rect 18 102 22 120
+<< psubstratepcontact >>
+rect 2 2 30 6
+<< nsubstratencontact >>
+rect 2 185 30 189
+<< polysilicon >>
+rect 7 120 9 123
+rect 15 120 17 123
+rect 7 76 9 102
+rect 15 85 17 102
+rect 7 54 9 71
+rect 15 54 17 80
+rect 7 33 9 36
+rect 15 33 17 36
+<< metal1 >>
+rect 0 189 32 192
+rect 0 185 2 189
+rect 30 185 32 189
+rect 0 184 32 185
+rect 2 120 6 184
+rect 18 120 22 184
+rect 10 93 14 102
+rect 10 88 24 93
+rect 18 63 24 68
+rect 18 54 22 63
+rect 2 8 6 36
+rect 0 6 32 8
+rect 0 2 2 6
+rect 30 2 32 6
+rect 0 0 32 2
+<< m2contact >>
+rect 24 88 29 93
+rect 24 63 29 68
+<< pm12contact >>
+rect 14 80 19 85
+rect 6 71 11 76
+<< metal2 >>
+rect 25 68 28 88
+<< labels >>
+rlabel pm12contact 16 82 16 82 0 a
+port 1 nsew
+rlabel pm12contact 8 73 8 73 0 b
+port 2 nsew
+rlabel metal2 26 78 26 78 0 y
+port 3 nsew
+rlabel nsubstratencontact 16 188 16 188 0 vdd
+port 4 nsew
+rlabel psubstratepcontact 16 4 16 4 0 gnd
+port 5 nsew
+<< properties >>
+string FIXED_BBOX 0 0 32 192
+<< end >>

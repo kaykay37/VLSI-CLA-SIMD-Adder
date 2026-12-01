@@ -1,0 +1,144 @@
+* sweep_setup.ngs : DFF setup time, sweep and bisection inside ngspice (I.4a)
+* Run from this folder:  ngspice -p < sweep_setup.ngs
+* OFF (source time) moves the D edge against the test clock edge; all reported offsets and delays
+* are taken at the flop pins, 50% to 50%.
+*   tcq,nom : D settled 1 ns before the edge
+*   setup   : smallest offset with the new value captured and tcq <= 1.1 tcq,nom
+*   capture limit : smallest offset with the new value captured at all
+* Phases: 0 nominal, 1 grid (2 ps), 2 bisection of setup, 3 bisection of the capture limit.
+source dff_setup.sp
+set hcopypscolor=1
+set color0=white
+set color1=black
+set xbrushwidth=3
+foreach data 1 0
+  if $data eq 1
+    set vi=0
+    set vf=1.8
+    set dedge=rise
+    set qedge=rise
+    set name=rise
+    set fig=../../../07_figures/p1/I4_setup_sweep_rise.eps
+  else
+    set vi=1.8
+    set vf=0
+    set dedge=fall
+    set qedge=fall
+    set name=fall
+    set fig=../../../07_figures/p1/I4_setup_sweep_fall.eps
+  end
+  alterparam vi=$vi
+  alterparam vf=$vf
+  set phase=0
+  set o=1000
+  set xl=( )
+  set yl=( )
+  set got1=0
+  set got2=0
+  dowhile $phase lt 4
+    alterparam off={$o}p
+    reset
+    run
+    meas tran tc when v(clk)=0.9 td=2.5n rise=1
+    meas tran tdn when v(d)=0.9 td=1.5n $dedge=1
+    let pin = (tc-tdn)*1e12
+    let qend = v(q)[length(v(q))-1]
+    let cap = (qend gt 0.9) eq $data
+    let tcq = 1e6
+    if cap
+      meas tran tq when v(q)=0.9 td=2.9n $qedge=1
+      let tcq = (tq-tc)*1e12
+    end
+    echo "POINT setup $name phase=$phase off=$o pin=$&pin tcq=$&tcq cap=$&cap"
+    if $phase eq 0
+      set tcn=$&tcq
+      let l = 1.1*tcq
+      set lim=$&l
+      echo "NOMINAL $name tcq=$tcn limit=$lim pin=$&pin"
+      set phase=1
+      set o=300
+    else
+      let pass = cap and (tcq le $lim)
+      if $phase eq 1
+        if cap
+          let px = pin + 1000
+          set xl=( $&px $xl )
+          set yl=( $&tcq $yl )
+        end
+        if $got1 eq 0
+          if pass
+            set h1=$o
+            set res1=$&pin
+            set rest=$&tcq
+          else
+            set l1=$o
+            set got1=1
+          end
+        end
+        if $got2 eq 0
+          if cap
+            set h2=$o
+            set res2=$&pin
+            set rest2=$&tcq
+          else
+            set l2=$o
+            set got2=1
+          end
+        end
+        let nx = $o - 2
+        set o=$&nx
+        if nx lt -100
+          set phase=2
+          let m = ($h1 + $l1)/2
+          set o=$&m
+        end
+      else
+        if $phase eq 2
+          if pass
+            set h1=$o
+            set res1=$&pin
+            set rest=$&tcq
+          else
+            set l1=$o
+          end
+          let w = $h1 - $l1
+          let m = ($h1 + $l1)/2
+          set o=$&m
+          if w lt 0.1
+            echo "RESULT setup $name tsu=$res1 tcq_at_limit=$rest off=$h1"
+            set phase=3
+            let m = ($h2 + $l2)/2
+            set o=$&m
+          end
+        else
+          if cap
+            set h2=$o
+            set res2=$&pin
+            set rest2=$&tcq
+          else
+            set l2=$o
+          end
+          let w = $h2 - $l2
+          let m = ($h2 + $l2)/2
+          set o=$&m
+          if w lt 0.1
+            echo "RESULT capture $name tmin=$res2 tcq_at_limit=$rest2 off=$h2"
+            set phase=4
+          end
+        end
+      end
+    end
+    destroy all
+  end
+  setplot new
+  * compose drops negative numbers, so the offsets are stored with 1000 added
+  compose px values $xl
+  let offset = px - 1000
+  compose tcq values $yl
+  let limit = $lim*unitvec(length(offset))
+  setscale offset
+  set curplottitle="Karthik-2025102038-I4-setup-$name"
+  hardcopy $fig tcq limit xlabel D_to_CLK_offset_ps ylabel tcq_ps xlimit -20 100 ylimit 180 300
+  destroy all
+end
+quit

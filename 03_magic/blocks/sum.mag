@@ -1,0 +1,147 @@
+magic
+tech scmos
+timestamp 1795992396
+<< checkpaint >>
+rect -71 -67 359 259
+<< metal1 >>
+rect 0 184 8 192
+rect 0 0 8 8
+<< metal2 >>
+rect 7 71 10 103
+rect 17 63 20 112
+rect 31 71 34 103
+rect 39 80 42 121
+rect 47 71 50 103
+rect 55 80 58 112
+rect 65 63 68 121
+rect 79 71 82 103
+rect 89 63 92 112
+rect 103 71 106 103
+rect 111 80 114 121
+rect 119 71 122 103
+rect 127 80 130 112
+rect 137 63 140 121
+rect 151 71 154 103
+rect 161 63 164 112
+rect 175 71 178 103
+rect 183 80 186 121
+rect 191 71 194 103
+rect 199 80 202 112
+rect 209 63 212 121
+rect 223 71 226 103
+rect 233 63 236 112
+rect 247 71 250 103
+rect 255 80 258 121
+rect 263 71 266 103
+rect 271 80 274 112
+rect 281 63 284 121
+<< m3contact >>
+rect 38 121 43 126
+rect 64 121 69 126
+rect 110 121 115 126
+rect 136 121 141 126
+rect 182 121 187 126
+rect 208 121 213 126
+rect 254 121 259 126
+rect 280 121 285 126
+rect 16 112 21 117
+rect 6 103 11 108
+rect 30 103 35 108
+rect 54 112 59 117
+rect 46 103 51 108
+rect 88 112 93 117
+rect 78 103 83 108
+rect 102 103 107 108
+rect 126 112 131 117
+rect 118 103 123 108
+rect 160 112 165 117
+rect 150 103 155 108
+rect 174 103 179 108
+rect 198 112 203 117
+rect 190 103 195 108
+rect 232 112 237 117
+rect 222 103 227 108
+rect 246 103 251 108
+rect 270 112 275 117
+rect 262 103 267 108
+<< metal3 >>
+rect 21 113 54 116
+rect 93 113 126 116
+rect 165 113 198 116
+rect 237 113 270 116
+rect 11 104 30 107
+rect 83 104 102 107
+rect 155 104 174 107
+rect 227 104 246 107
+use inv_x2  cb0 ../cells
+timestamp 1793776418
+transform 1 0 0 0 1 0
+box -4 0 28 192
+use inv_x2  cb1
+timestamp 1793776418
+transform 1 0 72 0 1 0
+box -4 0 28 192
+use inv_x2  cb2
+timestamp 1793776418
+transform 1 0 144 0 1 0
+box -4 0 28 192
+use inv_x2  cb3
+timestamp 1793776418
+transform 1 0 216 0 1 0
+box -4 0 28 192
+use aoi22_x1  s0 ../cells
+timestamp 1793776421
+transform 1 0 24 0 1 0
+box -4 0 52 192
+use aoi22_x1  s1
+timestamp 1793776421
+transform 1 0 96 0 1 0
+box -4 0 52 192
+use aoi22_x1  s2
+timestamp 1793776421
+transform 1 0 168 0 1 0
+box -4 0 52 192
+use aoi22_x1  s3
+timestamp 1793776421
+transform 1 0 240 0 1 0
+box -4 0 52 192
+<< labels >>
+rlabel m3contact 40 123 40 123 0 p0
+port 1 nsew
+rlabel m3contact 112 123 112 123 0 p1
+port 2 nsew
+rlabel m3contact 184 123 184 123 0 p2
+port 3 nsew
+rlabel m3contact 256 123 256 123 0 p3
+port 4 nsew
+rlabel m3contact 48 105 48 105 0 pb0
+port 5 nsew
+rlabel m3contact 120 105 120 105 0 pb1
+port 6 nsew
+rlabel m3contact 192 105 192 105 0 pb2
+port 7 nsew
+rlabel m3contact 264 105 264 105 0 pb3
+port 8 nsew
+rlabel m3contact 8 105 8 105 0 c0
+port 9 nsew
+rlabel m3contact 80 105 80 105 0 c1
+port 10 nsew
+rlabel m3contact 152 105 152 105 0 c2
+port 11 nsew
+rlabel m3contact 224 105 224 105 0 c3
+port 12 nsew
+rlabel m3contact 66 123 66 123 0 s0
+port 13 nsew
+rlabel m3contact 138 123 138 123 0 s1
+port 14 nsew
+rlabel m3contact 210 123 210 123 0 s2
+port 15 nsew
+rlabel m3contact 282 123 282 123 0 s3
+port 16 nsew
+rlabel metal1 4 188 4 188 0 vdd
+port 17 nsew
+rlabel metal1 4 4 4 4 0 gnd
+port 18 nsew
+<< properties >>
+string FIXED_BBOX 0 0 288 192
+<< end >>

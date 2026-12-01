@@ -1,0 +1,154 @@
+* seq8.ngs : vector-sequence run of the registered 8-bit circuit (II.1c/d post-layout, 8-bit fmax check,
+* II.4b power). Functional check of every captured vector, timing decomposition of every cycle, hold
+* check, and average power over the 10 whole clock cycles edge 1 .. edge 11.
+* Expects:  set deck = <reg8 sequence deck>   set tpw = <clock period in s>   set tag = <name>
+*           the vector lists va_l vb_l vc_l vm_l and nvec (seq8_<deck>.ngs);  "set base" for the
+*           baseline (always 8-bit addition); "set negtest" inverts every expected bit; "set figs"
+*           writes the waveform figure titled "set fig = <stem>" to the file "set figf = <path>";
+*           "set figcur = <stem>" with "set figcurf = <path>" the supply current of the 8-bit block over
+*           the 10-cycle power window (II.4b). (ngspice reads "$x.eps" as a variable named x.eps, so the
+*           file path is passed whole.)
+* Output lines:
+*   CHECK <tag> ...      vectors x 10 registered outputs and the number of wrong ones
+*   D i tL tq tlast tC dck margin   (cycle i: launch edge i at the clock pin, first changing input-flop Q,
+*                                    last 50% crossing of a block output, capture edge i+1; dck = tlast - tL,
+*                                    margin = tC - tlast)
+*   POWER <tag> ...      Pavg of vdd_core (8-bit block incl. the gating cell), vdd_ff (28 DFFs), in uW
+*   HOLD <tag> ...       min clock pin to first changing Q, min clock pin to first block-output crossing
+* All clock drivers are identical, so tL and tC are read at the clock pin of the cin0 flip-flop.
+set tdel = 0.5e-9
+source $deck
+alterparam t = $tpw
+reset
+run
+set tper = $tpw
+compose va values $va_l
+compose vb values $vb_l
+compose vc values $vc_l
+compose vm values $vm_l
+compose pw values 1 2 4 8 16 32 64 128 256 512
+let nerr = 0
+let i = 0
+while i lt nvec - 1
+  let lo = (va[i] % 16) + (vb[i] % 16) + vc[i]
+  let co0 = floor(lo / 16)
+  let md = vm[i]
+  if $?base
+    let md = 0
+  end
+  let cin1 = co0 * (1 - md)
+  let hi = floor(va[i] / 16) + floor(vb[i] / 16) + cin1
+  let want = (lo % 16) + 16 * (hi % 16) + 256 * co0 + 512 * floor(hi / 16)
+  if $?negtest
+    let want = 1023 - want
+  end
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  foreach o s0 s1 s2 s3 s4 s5 s6 s7 cout0 cout1
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v(q_$o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+let nchk = (nvec - 1) * 10
+echo "CHECK $tag T=$tper: $&nchk outputs ($&nvec vectors x 10), $&nerr errors"
+* ---- timing decomposition of every cycle and hold check
+let hq = 1
+let hs = 1
+let hsi = 0
+let i = 1
+while i lt nvec - 1
+  let ts = $tdel + i * $tper
+  let tsn = ts + $tper
+  meas tran tl when v(ck_cin0)=0.9 rise=1 from=$&ts
+  meas tran tc when v(ck_cin0)=0.9 rise=1 from=$&tsn
+  let tw = tc + 0.3e-9
+  let tq = 1
+  foreach nm a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin0 mode
+    meas tran qa find v($nm) at=$&tl
+    meas tran qb find v($nm) at=$&tc
+    let ch = ((qa lt 0.9) and (qb gt 0.9)) or ((qa gt 0.9) and (qb lt 0.9))
+    if ch
+      meas tran tx when v($nm)=0.9 cross=1 from=$&tl
+      if tx lt tq
+        let tq = tx
+      end
+    end
+  end
+  let tlast = 0
+  let tf1 = 1
+  if tq lt 1
+    foreach o s0 s1 s2 s3 s4 s5 s6 s7 cout0 cout1
+      meas tran vmx max v($o) from=$&tq to=$&tw
+      meas tran vmn min v($o) from=$&tq to=$&tw
+      let crossed = (vmx gt 0.9) and (vmn lt 0.9)
+      if crossed
+        meas tran to when v($o)=0.9 cross=last from=$&tq to=$&tw
+        meas tran tox when v($o)=0.9 cross=1 from=$&tl to=$&tc
+        if to gt tlast
+          let tlast = to
+        end
+        if tox lt tf1
+          let tf1 = tox
+        end
+      end
+    end
+    let dq = tq - tl
+    if dq lt hq
+      let hq = dq
+    end
+    if tf1 lt 1
+      if tf1 - tl lt hs
+        let hs = tf1 - tl
+        let hsi = i
+      end
+    end
+  end
+  let dck = tlast - tl
+  let mg = tc - tlast
+  echo "D $&i $&tl $&tq $&tlast $&tc $&dck $&mg"
+  let i = i + 1
+end
+let hqps = hq * 1e12
+let hsps = hs * 1e12
+echo "HOLD $tag T=$tper: min clock pin to first changing Q $&hqps ps, min clock pin to first block-output crossing $&hsps ps (cycle $&hsi)"
+* ---- average power over the 10 whole cycles edge 1 .. edge 11 (source times)
+let t1 = $tdel + $tper
+let t2 = $tdel + 11 * $tper
+meas tran icore avg i(vcore) from=$&t1 to=$&t2
+meas tran iff avg i(vff) from=$&t1 to=$&t2
+meas tran idrv avg i(vdrv) from=$&t1 to=$&t2
+meas tran iload avg i(vload) from=$&t1 to=$&t2
+* ngspice gives the current into the + terminal of the source, negative when it delivers power
+let pcore = -1.8 * icore * 1e6
+let pff = -1.8 * iff * 1e6
+let pdrv = -1.8 * idrv * 1e6
+let pload = -1.8 * iload * 1e6
+echo "POWER $tag T=$tper window 10 cycles: Pcore $&pcore uW  Pff $&pff uW  (drivers $&pdrv uW, loads $&pload uW, not counted)"
+if $?figs
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=2
+  set curplottitle="Karthik-2025102038-$fig"
+  hardcopy $figf v(ck_cin0)+7.5 v(q_s7)+5 v(q_cout0)+2.5 v(q_cout1) xlabel time ylabel V
+end
+* optional current figure of the power window (II.4b): "set figcur = <stem>" before this script
+if $?figcur
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=2
+  set curplottitle="Karthik-2025102038-$figcur"
+  * supply current of the 8-bit block in mA (sign flipped: positive = delivered by the source), clock pin in V
+  let i_core_mA = -1e3 * i(vcore)
+  let ck_V = v(ck_cin0)
+  hardcopy $figcurf i_core_mA ck_V xlimit $&t1 $&t2 xlabel time ylabel mA
+end
+quit

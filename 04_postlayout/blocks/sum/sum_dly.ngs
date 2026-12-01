@@ -1,0 +1,49 @@
+* sum_dly.ngs : sum block delays (I.5c), 50%-50% from the toggling input pin of bit i to s_i.
+* Run from this folder:  (echo "set deck = sum_dly.sp"; cat sum_dly.ngs) | ngspice -p   (or sum_dly_pex.sp)
+* Prints "D <case> <output> <edge of the input> <delay in s>"; -1 means the output does not switch.
+source $deck
+* cases 1..4 = P1, P0, C0, C1 (ngspice "if" compares numbers only)
+foreach cs 1 2 3 4
+  if $cs eq 1
+    alterparam cl=0
+    alterparam ch=1.8
+    alterparam pl=1.8
+    alterparam ph=1.8
+    set t = c
+  end
+  if $cs eq 2
+    alterparam cl=0
+    alterparam ch=1.8
+    alterparam pl=0
+    alterparam ph=0
+    set t = c
+  end
+  if $cs eq 3
+    alterparam cl=0
+    alterparam ch=0
+    alterparam pl=0
+    alterparam ph=1.8
+    set t = p
+  end
+  if $cs eq 4
+    alterparam cl=1.8
+    alterparam ch=1.8
+    alterparam pl=0
+    alterparam ph=1.8
+    set t = p
+  end
+  reset
+  run
+  foreach i 0 3
+    set inp = "$t$i"
+    set o = "s$i"
+    let dr = -1
+    let df = -1
+    meas tran dr trig v($inp) val=0.9 cross=1 targ v($o) val=0.9 td=1.05n cross=1
+    meas tran df trig v($inp) val=0.9 cross=2 targ v($o) val=0.9 td=3.05n cross=1
+    echo "D $cs $o in1 $&dr"
+    echo "D $cs $o in2 $&df"
+  end
+  destroy all
+end
+quit

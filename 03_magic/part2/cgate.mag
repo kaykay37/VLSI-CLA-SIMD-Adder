@@ -1,0 +1,61 @@
+magic
+tech scmos
+timestamp 1795992398
+<< checkpaint >>
+rect -71 174 151 259
+rect -79 37 159 174
+rect -71 -67 151 37
+<< metal1 >>
+rect 0 184 8 192
+rect 0 0 8 8
+<< metal2 >>
+rect 7 71 10 103
+rect 17 63 20 112
+rect 31 71 34 112
+rect 39 54 42 85
+rect 49 63 52 121
+rect 63 71 66 121
+rect 73 63 76 103
+<< m3contact >>
+rect 48 121 53 126
+rect 62 121 67 126
+rect 16 112 21 117
+rect 30 112 35 117
+rect 6 103 11 108
+rect 72 103 77 108
+rect 38 49 43 54
+<< metal3 >>
+rect 53 122 62 125
+rect 21 113 30 116
+rect -12 104 6 107
+rect 11 104 12 107
+rect 66 104 72 107
+rect 77 104 92 107
+rect 30 50 38 53
+rect 43 50 52 53
+use inv_x3  gi
+timestamp 1794301379
+transform 1 0 56 0 1 0
+box -4 0 28 192
+use inv_x1  gm ../cells
+timestamp 1793776417
+transform 1 0 0 0 1 0
+box -4 0 28 192
+use nand2_x1p5  gn ../cells
+timestamp 1793776419
+transform 1 0 24 0 1 0
+box -4 0 36 192
+<< labels >>
+rlabel metal3 32 51 32 51 0 co0
+port 1 nsew
+rlabel metal3 -10 105 -10 105 0 mode
+port 2 nsew
+rlabel metal3 68 105 68 105 0 ci1
+port 3 nsew
+rlabel metal1 4 188 4 188 0 vdd
+port 4 nsew
+rlabel metal1 4 4 4 4 0 gnd
+port 5 nsew
+<< properties >>
+string FIXED_BBOX 0 0 80 192
+<< end >>

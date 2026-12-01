@@ -1,0 +1,44 @@
+* dff_func.ngs : functional simulation, automated check and plot (I.3a)
+* Run from this folder:  ngspice -p < dff_func.ngs
+* For each rising CLK edge k: the expected value is D at the edge; from 400 ps after the edge
+* until the next edge Q must stay within 10% of VDD of that value.
+source dff_func.sp
+run
+let nerr = 0
+let nedge = 0
+foreach k 1 2 3 4 5 6 7 8 9
+  meas tran tk when v(clk)=0.9 rise=$k
+  let knext = $k + 1
+  if $k lt 9
+    meas tran tn when v(clk)=0.9 rise=$&knext
+  else
+    let tn = 17.5e-9
+  end
+  meas tran dk find v(d) at=$&tk
+  let t1 = tk + 400p
+  meas tran qlo min v(q) from=$&t1 to=$&tn
+  meas tran qhi max v(q) from=$&t1 to=$&tn
+  let bad = 0
+  if dk gt 0.9
+    let want = 1
+    if qlo lt 1.62
+      let bad = 1
+    end
+  else
+    let want = 0
+    if qhi gt 0.18
+      let bad = 1
+    end
+  end
+  let nerr = nerr + bad
+  let nedge = nedge + 1
+  echo "EDGE $k t=$&tk D=$&dk want=$&want Qmin=$&qlo Qmax=$&qhi bad=$&bad"
+end
+echo "SUMMARY $&nedge edges, $&nerr errors"
+set hcopypscolor=1
+set color0=white
+set color1=black
+set xbrushwidth=3
+set curplottitle="Karthik-2025102038-I3-dff-func"
+hardcopy ../../../07_figures/p1/I3_dff_func.eps v(q) v(d)+2.5 v(clk)+5 xlabel time ylabel voltage
+quit

@@ -1,0 +1,106 @@
+* func8.ngs : functional check of the 8-bit block (II.1c, II.1d), both modes, in ngspice.
+* Expects "set deck = <deck>" and "let tvec = <vector period>" (2e-9 schematic) before it;
+* "set base" for the baseline (always 8-bit mode); "set negtest" inverts every expected value.
+* Four runs of 512 vectors (two for the baseline):
+*   run L0, lane-0 sweep: cin0 = counter bit 0, a0..a3 = bits 1-4, b0..b3 = bits 5-8, lane 1 held at
+*          a = 1111, b = 0000, so s7..s4 and cout1 show the carry that reaches CLA1;
+*   run L1, lane-1 sweep: cin0 = bit 0, a4..a7 = bits 1-4, b4..b7 = bits 5-8, lane 0 held at
+*          a = 1111, b = 0000, so cout0 = cin0 (the carry offered to CLA1 follows cin0).
+* Each run in SIMD_MODE = 0 and = 1. Outputs read 100 ps before the end of each vector.
+* Prints one SUMMARY line per run and ERR lines for wrong vectors.
+source $deck
+let nmodes = 2
+if $?base
+  let nmodes = 1
+end
+let m = 0
+while m lt nmodes
+  let lane = 0
+  while lane lt 2
+    let T = tvec
+    let tend = 512 * T
+    * counter bits: bit 0 cin0, bits 1-4 a of the swept lane, bits 5-8 b of the swept lane
+    let p = T
+    let td = T - 25e-12
+    let pw = T - 50e-12
+    let per = 2 * T
+    alter vcin0 pulse = [ 0 1.8 $&td 50p 50p $&pw $&per ]
+    if lane eq 0
+      set an = ( a0 a1 a2 a3 )
+      set bn = ( b0 b1 b2 b3 )
+      set ah = ( a4 a5 a6 a7 )
+      set bh = ( b4 b5 b6 b7 )
+    else
+      set an = ( a4 a5 a6 a7 )
+      set bn = ( b4 b5 b6 b7 )
+      set ah = ( a0 a1 a2 a3 )
+      set bh = ( b0 b1 b2 b3 )
+    end
+    foreach nm $an
+      let p = p * 2
+      let td = p - 25e-12
+      let pw = p - 50e-12
+      let per = 2 * p
+      alter v$nm pulse = [ 0 1.8 $&td 50p 50p $&pw $&per ]
+    end
+    foreach nm $bn
+      let p = p * 2
+      let td = p - 25e-12
+      let pw = p - 50e-12
+      let per = 2 * p
+      alter v$nm pulse = [ 0 1.8 $&td 50p 50p $&pw $&per ]
+    end
+    foreach nm $ah
+      alter v$nm pulse = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+    end
+    foreach nm $bh
+      alter v$nm pulse = [ 0 0 1n 50p 50p 10n 20n ]
+    end
+    let vm = 1.8 * m
+    alter vmode pulse = [ $&vm $&vm 1n 50p 50p 10n 20n ]
+    let tstp = 2e-12
+    let tmx = 10e-12
+    tran $&tstp $&tend 0 $&tmx
+    let nerr = 0
+    let k = 0
+    while k lt 512
+      let tt = (k + 1) * T - 100e-12
+      let ci = k % 2
+      let x = floor(k / 2) % 16
+      let y = floor(k / 32) % 16
+      if lane eq 0
+        let lo = x + y + ci
+        let co0 = floor(lo / 16)
+        let cin1 = co0 * (1 - m)
+        let hi = 15 + cin1
+      else
+        let lo = 15 + ci
+        let co0 = floor(lo / 16)
+        let cin1 = co0 * (1 - m)
+        let hi = x + y + cin1
+      end
+      let want = (lo % 16) + 16 * (hi % 16) + 256 * co0 + 512 * floor(hi / 16)
+      if $?negtest
+        let want = 1023 - want
+      end
+      let got = 0
+      let wt = 1
+      foreach o s0 s1 s2 s3 s4 s5 s6 s7 cout0 cout1
+        meas tran vo find v($o) at=$&tt
+        let got = got + wt * (vo gt 0.9)
+        let wt = wt * 2
+      end
+      if got ne want
+        let nerr = nerr + 1
+        if nerr lt 6
+          echo "ERR mode=$&m lane=$&lane k=$&k want=$&want got=$&got"
+        end
+      end
+      let k = k + 1
+    end
+    echo "SUMMARY mode $&m lane-$&lane sweep: 512 vectors, $&nerr errors"
+    destroy all
+    let lane = lane + 1
+  end
+  let m = m + 1
+end

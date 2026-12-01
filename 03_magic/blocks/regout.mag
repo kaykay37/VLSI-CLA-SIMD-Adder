@@ -1,0 +1,115 @@
+magic
+tech scmos
+timestamp 1795992397
+<< checkpaint >>
+rect -71 -67 671 259
+<< metal1 >>
+rect 0 184 8 192
+rect 0 0 8 8
+<< metal2 >>
+rect 17 140 22 148
+rect 27 45 30 101
+rect 94 55 97 175
+rect 137 140 142 148
+rect 147 45 150 101
+rect 214 55 217 175
+rect 257 140 262 148
+rect 267 45 270 101
+rect 334 55 337 175
+rect 377 140 382 148
+rect 387 45 390 101
+rect 454 55 457 175
+rect 497 140 502 148
+rect 507 45 510 101
+rect 574 55 577 175
+<< m3contact >>
+rect 93 175 98 180
+rect 213 175 218 180
+rect 333 175 338 180
+rect 453 175 458 180
+rect 573 175 578 180
+rect 16 148 23 153
+rect 136 148 143 153
+rect 256 148 263 153
+rect 376 148 383 153
+rect 496 148 503 153
+rect 26 40 31 45
+rect 146 40 151 45
+rect 266 40 271 45
+rect 386 40 391 45
+rect 506 40 511 45
+<< metal3 >>
+rect 60 176 93 179
+rect 98 176 110 179
+rect 180 176 213 179
+rect 218 176 230 179
+rect 300 176 333 179
+rect 338 176 350 179
+rect 420 176 453 179
+rect 458 176 470 179
+rect 540 176 573 179
+rect 578 176 590 179
+rect 23 149 136 152
+rect 143 149 256 152
+rect 263 149 376 152
+rect 383 149 496 152
+rect 6 41 26 44
+rect 31 41 40 44
+rect 126 41 146 44
+rect 151 41 160 44
+rect 246 41 266 44
+rect 271 41 280 44
+rect 366 41 386 44
+rect 391 41 400 44
+rect 486 41 506 44
+rect 511 41 520 44
+use dff  fc4 ../cells
+timestamp 1795992256
+transform 1 0 0 0 1 0
+box -4 0 124 192
+use dff  fs0
+timestamp 1795992256
+transform 1 0 120 0 1 0
+box -4 0 124 192
+use dff  fs1
+timestamp 1795992256
+transform 1 0 240 0 1 0
+box -4 0 124 192
+use dff  fs2
+timestamp 1795992256
+transform 1 0 360 0 1 0
+box -4 0 124 192
+use dff  fs3
+timestamp 1795992256
+transform 1 0 480 0 1 0
+box -4 0 124 192
+<< labels >>
+rlabel metal3 8 42 8 42 0 c4
+port 1 nsew
+rlabel metal3 128 42 128 42 0 s0
+port 2 nsew
+rlabel metal3 248 42 248 42 0 s1
+port 3 nsew
+rlabel metal3 368 42 368 42 0 s2
+port 4 nsew
+rlabel metal3 488 42 488 42 0 s3
+port 5 nsew
+rlabel m3contact 18 150 18 150 0 clk
+port 6 nsew
+rlabel metal3 62 177 62 177 0 cout
+port 7 nsew
+rlabel metal3 182 177 182 177 0 so0
+port 8 nsew
+rlabel metal3 302 177 302 177 0 so1
+port 9 nsew
+rlabel metal3 422 177 422 177 0 so2
+port 10 nsew
+rlabel metal3 542 177 542 177 0 so3
+port 11 nsew
+rlabel metal1 4 188 4 188 0 vdd
+port 12 nsew
+rlabel metal1 4 4 4 4 0 gnd
+port 13 nsew
+<< properties >>
+string FIXED_BBOX 0 0 600 192
+<< end >>

@@ -1,0 +1,218 @@
+* fmax_sweep.ngs : maximum clock speed of the full circuit, POST-LAYOUT (I.8c repeat of I.6d, I.10),
+* the schematic sweep 02_spice/full/fmax_sweep.ngs with the post-layout testbench (extracted layout, probes xcut.<net>,
+* one clock pin ck). Run from this folder:  (echo 'set deck = fig1i_func_pex.sp'; cat fmax_sweep.ngs) | ngspice -p
+* The deck may also be fig1i_seq_pex.sp (post-layout sequence, critical transition first).
+* The 24-vector sequence of fig1i_func.sp (handout case, the slowest single-input changes and
+* the two slowest transitions of the worst-case search included) is run at clock period T, and fig1i_check.ngs checks all
+* 120 registered outputs. T goes down in 50 ps steps from tstart (default 1.30 ns) until the first failure, then
+* the boundary is bisected to 1 ps. The smallest passing period and the first failing one are
+* re-run for the pass/fail figures. The checker is the one of fig1i_func.ngs (written out
+* in each loop, because ngspice's source command cannot be used as a subroutine).
+* vector lists (a, b, c0 per vector): the I.6b sequence unless the caller set va_l, vb_l, vc_l
+* (seq_p4.ngs sets the post-layout sequence of fig1i_seq_pex.sp / fig1i_seq_cut.sp)
+if $?va_l eq 0
+  set va_l = "0 12 15 15 15 15 0 0 4 10 6 9 3 12 5 14 1 11 15 11 0 0 1 8"
+  set vb_l = "0 15 0 0 0 15 0 4 4 5 3 7 12 10 11 1 1 1 1 6 15 0 0 15"
+  set vc_l = "0 0 0 1 0 1 0 1 1 0 1 0 1 0 1 1 0 0 0 1 1 0 0 0"
+end
+* figure window: critical cycle figk (default 1 = the first transition), figure files and titles
+if $?figk eq 0
+  set figk = 1
+end
+if $?figpass eq 0
+  set figpass = ../../07_figures/p4/I10_fmax_pass_pex.eps
+  set figfail = ../../07_figures/p4/I10_fmax_fail_pex.eps
+  set titp = "Karthik-2025102038-I10-fmax-pass-pex"
+  set titf = "Karthik-2025102038-I10-fmax-fail-pex"
+end
+set tdel = 0.5e-9
+source $deck
+* start period of the 50 ps grid: 1.30 ns unless the caller set tstart (it must pass; checked below)
+if $?tstart eq 0
+  set tstart = 1.3e-9
+end
+let tp = $tstart
+let tpass = 0
+let tfail = 0
+while tfail eq 0
+  set tper = $&tp
+  alterparam t = $&tp
+  reset
+  run
+  * ---- checker: vector i is captured by the output DFFs at edge i+1; so[3:0], cout are read at
+  * the source time of edge i+2 (the pins see that edge about 100 ps later and Q moves after
+  * tclk-q) and must equal a + b + c0 of vector i, every level above 90% or below 10% of VDD.
+  compose va values $va_l
+  compose vb values $vb_l
+  compose vc values $vc_l
+  compose pw values 1 2 4 8 16
+  let nerr = 0
+  let i = 0
+  while i lt 24
+    let want = va[i] + vb[i] + vc[i]
+    if $?negtest
+      let want = 31 - want
+    end
+    let tt = $tdel + (i + 2) * $tper
+    let q = 0
+    set lineq = ""
+    foreach o so0 so1 so2 so3 cout
+      let wb = floor(want / pw[q]) % 2
+      meas tran vv find v($o) at=$&tt
+      let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+      if bad
+        let nerr = nerr + 1
+        echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+      end
+      let q = q + 1
+    end
+    let i = i + 1
+  end
+  echo "GRID T=$&tp errors=$&nerr"
+  if nerr eq 0
+    let tpass = tp
+    let tp = tp - 50e-12
+  else
+    let tfail = tp
+  end
+  destroy all
+  if tp lt 0.3e-9
+    let tfail = tp
+  end
+end
+if tpass eq 0
+  echo "WARNING start period $tstart fails: restart with a larger tstart"
+  quit
+end
+while (tpass - tfail) gt 1.0e-12
+  let tp = (tpass + tfail) / 2
+  set tper = $&tp
+  alterparam t = $&tp
+  reset
+  run
+  * ---- checker: vector i is captured by the output DFFs at edge i+1; so[3:0], cout are read at
+  * the source time of edge i+2 (the pins see that edge about 100 ps later and Q moves after
+  * tclk-q) and must equal a + b + c0 of vector i, every level above 90% or below 10% of VDD.
+  compose va values $va_l
+  compose vb values $vb_l
+  compose vc values $vc_l
+  compose pw values 1 2 4 8 16
+  let nerr = 0
+  let i = 0
+  while i lt 24
+    let want = va[i] + vb[i] + vc[i]
+    if $?negtest
+      let want = 31 - want
+    end
+    let tt = $tdel + (i + 2) * $tper
+    let q = 0
+    set lineq = ""
+    foreach o so0 so1 so2 so3 cout
+      let wb = floor(want / pw[q]) % 2
+      meas tran vv find v($o) at=$&tt
+      let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+      if bad
+        let nerr = nerr + 1
+        echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+      end
+      let q = q + 1
+    end
+    let i = i + 1
+  end
+  echo "BISECT T=$&tp errors=$&nerr"
+  if nerr eq 0
+    let tpass = tp
+  else
+    let tfail = tp
+  end
+  destroy all
+end
+let fmaxghz = 1e-9 / tpass
+echo "RESULT smallest passing period $&tpass s (fmax $&fmaxghz GHz), first failing period $&tfail s"
+* figures: last passing and first failing period
+set tpass = $&tpass
+set tfail = $&tfail
+set hcopypscolor=1
+set color0=white
+set color1=black
+set xbrushwidth=3
+alterparam t = $tpass
+reset
+run
+set tper = $tpass
+* ---- checker: vector i is captured by the output DFFs at edge i+1; so[3:0], cout are read at
+* the source time of edge i+2 (the pins see that edge about 100 ps later and Q moves after
+* tclk-q) and must equal a + b + c0 of vector i, every level above 90% or below 10% of VDD.
+compose va values $va_l
+compose vb values $vb_l
+compose vc values $vc_l
+compose pw values 1 2 4 8 16
+let nerr = 0
+let i = 0
+while i lt 24
+  let want = va[i] + vb[i] + vc[i]
+  if $?negtest
+    let want = 31 - want
+  end
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  set lineq = ""
+  foreach o so0 so1 so2 so3 cout
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v($o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+echo "FIGPASS T=$tpass errors=$&nerr"
+set curplottitle = $titp
+* window around the critical cycle: transition figk-1 -> figk, launched by edge figk, captured by
+* edge figk+1 (C4 at the adder output, then cout one cycle later); figk from fmax_decomp.ngs
+let x1 = 0.5e-9 + ($figk - 0.4) * $tpass
+let x2 = 0.5e-9 + ($figk + 1.6) * $tpass
+hardcopy $figpass v(ck)+5 v(xcut.c4)+2.5 v(cout) xlimit $&x1 $&x2 xlabel time ylabel V
+destroy all
+alterparam t = $tfail
+reset
+run
+set tper = $tfail
+* ---- checker: vector i is captured by the output DFFs at edge i+1; so[3:0], cout are read at
+* the source time of edge i+2 (the pins see that edge about 100 ps later and Q moves after
+* tclk-q) and must equal a + b + c0 of vector i, every level above 90% or below 10% of VDD.
+compose va values $va_l
+compose vb values $vb_l
+compose vc values $vc_l
+compose pw values 1 2 4 8 16
+let nerr = 0
+let i = 0
+while i lt 24
+  let want = va[i] + vb[i] + vc[i]
+  if $?negtest
+    let want = 31 - want
+  end
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  set lineq = ""
+  foreach o so0 so1 so2 so3 cout
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v($o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+echo "FIGFAIL T=$tfail errors=$&nerr"
+set curplottitle = $titf
+let x1 = 0.5e-9 + ($figk - 0.4) * $tfail
+let x2 = 0.5e-9 + ($figk + 1.6) * $tfail
+hardcopy $figfail v(ck)+5 v(xcut.c4)+2.5 v(cout) xlimit $&x1 $&x2 xlabel time ylabel V
+quit

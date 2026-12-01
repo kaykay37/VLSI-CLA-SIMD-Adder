@@ -1,0 +1,72 @@
+* pg_func_pex.ngs : POST-LAYOUT copy of 02_spice/blocks/pg/pg_func.ngs (I.5c); P/G block check and plot (I.3b). Run from this folder: ngspice -p < pg_func.ngs
+* For every state n the four outputs of each slice are read 50 ps before the next change and
+* compared with gb = !(a.b), tb = !(a+b), p = a xor b, pb = !p. A level counts as 1 above 90% VDD
+* and as 0 below 10% VDD; anything in between is an error. Set neg = 1 to invert the expected
+* values (negative test: every check must then fail).
+if $?negtest
+  let neg = 1
+else
+  let neg = 0
+end
+source pg_func_pex.sp
+run
+compose pw values 1 2 4 8
+let nerr = 0
+let nchk = 0
+let n = 0
+while n lt 256
+  let tt = (n + 1) * 1e-9 - 50e-12
+  let av = n % 16
+  let bv = floor(n / 16)
+  let i = 0
+  while i lt 4
+    let ai = floor(av / pw[i]) % 2
+    let bi = floor(bv / pw[i]) % 2
+    let wg = 1 - ai * bi
+    let wt = 1 - (ai + bi - ai * bi)
+    let wp = ai + bi - 2 * ai * bi
+    let wq = 1 - wp
+    if neg eq 1
+      let wg = 1 - wg
+      let wt = 1 - wt
+      let wp = 1 - wp
+      let wq = 1 - wq
+    end
+    let q = 0
+    foreach o gb tb p pb
+      if q eq 0
+        let want = wg
+      end
+      if q eq 1
+        let want = wt
+      end
+      if q eq 2
+        let want = wp
+      end
+      if q eq 3
+        let want = wq
+      end
+      set nd = "$o$&i"
+      meas tran vv find v($nd) at=$&tt
+      let bad = ((want eq 1) and (vv lt 1.62)) or ((want eq 0) and (vv gt 0.18))
+      if bad
+        let nerr = nerr + 1
+        echo "ERR n=$&n a=$&av b=$&bv out=$nd want=$&want v=$&vv"
+      end
+      let nchk = nchk + 1
+      let q = q + 1
+    end
+    let i = i + 1
+  end
+  let n = n + 1
+end
+echo "SUMMARY $&n states, $&nchk output checks, $&nerr errors"
+if neg eq 0
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=3
+  set curplottitle="Karthik-2025102038-I5-pg-pex"
+  hardcopy ../../../07_figures/p3/I5_pg_func_pex.eps v(a0)+12.5 v(b0)+10 v(gb0)+7.5 v(tb0)+5 v(p0)+2.5 v(pb0) xlimit 0 34n xlabel time ylabel voltage
+end
+quit

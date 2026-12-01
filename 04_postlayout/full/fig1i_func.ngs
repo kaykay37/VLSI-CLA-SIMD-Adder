@@ -1,0 +1,54 @@
+* fig1i_func.ngs : I.8c functional check of the full circuit at T = 2 ns (the I.6b checker of
+* 02_spice/full/fig1i_func.ngs, unchanged), on the extracted layout or the merged-clock schematic.
+* Run from this folder:  (printf 'set deck = fig1i_func_pex.sp\nset tag = pex\n'; cat fig1i_func.ngs) | ngspice -p
+* ("set negtest" first for the negative test; "set figs" to write the figures)
+* vector lists (a, b, c0 per vector): the I.6b sequence unless the caller set va_l, vb_l, vc_l
+* (seq_p4.ngs sets the post-layout sequence of fig1i_seq_pex.sp / fig1i_seq_cut.sp)
+if $?va_l eq 0
+  set va_l = "0 12 15 15 15 15 0 0 4 10 6 9 3 12 5 14 1 11 15 11 0 0 1 8"
+  set vb_l = "0 15 0 0 0 15 0 4 4 5 3 7 12 10 11 1 1 1 1 6 15 0 0 15"
+  set vc_l = "0 0 0 1 0 1 0 1 1 0 1 0 1 0 1 1 0 0 0 1 1 0 0 0"
+end
+source $deck
+run
+set tper = 2e-9
+set tdel = 0.5e-9
+compose va values $va_l
+compose vb values $vb_l
+compose vc values $vc_l
+compose pw values 1 2 4 8 16
+let nerr = 0
+let i = 0
+while i lt 24
+  let want = va[i] + vb[i] + vc[i]
+  if $?negtest
+    let want = 31 - want
+  end
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  foreach o so0 so1 so2 so3 cout
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v($o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+echo "SUMMARY $tag T=2ns: 24 vectors x 5 outputs, $&nerr errors"
+if $?figs
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=3
+  set curplottitle="Karthik-2025102038-I8-func-pex"
+  hardcopy ../../07_figures/p4/I8_func_all_pex.eps v(clk_src)+15 v(xcut.c0)+12.5 v(so0)+10 v(so1)+7.5 v(so2)+5 v(so3)+2.5 v(cout) xlabel time ylabel voltage
+  set curplottitle="Karthik-2025102038-I8-func-handout-pex"
+  hardcopy ../../07_figures/p4/I8_func_handout_pex.eps v(ck)+10 v(xcut.c0)+7.5 v(xcut.s3)+5 v(so3)+2.5 v(cout) xlimit 4n 10.5n xlabel time ylabel voltage
+  set curplottitle="Karthik-2025102038-I8-func-worst-pex"
+  hardcopy ../../07_figures/p4/I8_func_worst_pex.eps v(ck)+12.5 v(xcut.a3)+10 v(xcut.b0)+7.5 v(xcut.s3)+5 v(so3)+2.5 v(cout) xlimit 1.5n 6n xlabel time ylabel voltage
+end
+quit

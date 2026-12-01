@@ -1,0 +1,140 @@
+* power.ngs : I.10 / I.11 transient at a given clock period: functional check of the 24-vector sequence
+* (the I.6b checker) and average power of each supply over the 23 whole clock cycles from edge 1 to
+* edge 24 (source times TD + T .. TD + 24 T), Pavg = VDD/(t2 - t1) * integral of the supply current.
+* The activity is the vector sequence (I.6b or the post-layout sequence via seq_p4.ngs): handout case, all ones,
+* all zeros, the slowest transitions and random vectors. Supplies: vdd_core (adder), vdd_ff (14 DFFs), vdd_drv and vdd_load are not counted.
+* Expects:  set deck = fig1i_func_pex.sp (or _cut)   set tpw = <period in s>   set tag = <name>
+* ("set figs" also writes the I.10 waveform figures and the supply current figure).
+* It also prints the hold check (HOLD line, see below).
+* Run: (printf 'set deck = fig1i_func_pex.sp\nset tpw = 1.03e-9\nset tag = pex\n'; cat power.ngs) | ngspice -p
+* vector lists (a, b, c0 per vector): the I.6b sequence unless the caller set va_l, vb_l, vc_l
+* (seq_p4.ngs sets the post-layout sequence of fig1i_seq_pex.sp / fig1i_seq_cut.sp)
+if $?va_l eq 0
+  set va_l = "0 12 15 15 15 15 0 0 4 10 6 9 3 12 5 14 1 11 15 11 0 0 1 8"
+  set vb_l = "0 15 0 0 0 15 0 4 4 5 3 7 12 10 11 1 1 1 1 6 15 0 0 15"
+  set vc_l = "0 0 0 1 0 1 0 1 1 0 1 0 1 0 1 1 0 0 0 1 1 0 0 0"
+end
+set tdel = 0.5e-9
+source $deck
+alterparam t = $tpw
+reset
+run
+set tper = $tpw
+compose va values $va_l
+compose vb values $vb_l
+compose vc values $vc_l
+compose pw values 1 2 4 8 16
+let nerr = 0
+let i = 0
+while i lt 24
+  let want = va[i] + vb[i] + vc[i]
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  foreach o so0 so1 so2 so3 cout
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v($o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+echo "CHECK $tag T=$tper: 24 vectors x 5 outputs, $&nerr errors"
+let t1 = $tdel + $tper
+let t2 = $tdel + 24 * $tper
+meas tran icore avg i(vcore) from=$&t1 to=$&t2
+meas tran iff avg i(vff) from=$&t1 to=$&t2
+meas tran idrv avg i(vdrv) from=$&t1 to=$&t2
+meas tran iload avg i(vload) from=$&t1 to=$&t2
+* ngspice gives the current into the + terminal of the source, negative when it delivers power
+let pcore = -1.8 * icore * 1e6
+let pff = -1.8 * iff * 1e6
+let ptot = pcore + pff
+let pdrv = -1.8 * idrv * 1e6
+let pload = -1.8 * iload * 1e6
+echo "POWER $tag T=$tper window 23 cycles: Pcore $&pcore uW  Pff $&pff uW  Pcore+Pff $&ptot uW  (drivers $&pdrv uW, loads $&pload uW, not counted)"
+* ---- hold check (I.10). For every launched transition (edge i, i = 1..23): tl = 50% of the launching
+* edge at the clock pin ck, the first 50% crossing of a changing input flip-flop Q after tl, and the first 50%
+* crossing of any adder output (S0..S3, C4, glitches included) after tl. All 14 flip-flops hang on the one clock
+* net and the extraction has no wire resistance, so there is no clock skew and the hold constraint is
+*   min over cycles of (first adder output crossing - tl) = t_ccq + t_cd >= t_hold of the capturing flip-flop.
+let hq = 1
+let hs = 1
+let i = 1
+while i lt 24
+  let ts = $tdel + i * $tper
+  let tsn = ts + $tper
+  meas tran tl when v(ck)=0.9 rise=1 from=$&ts
+  meas tran tc when v(ck)=0.9 rise=1 from=$&tsn
+  let tq = 1
+  foreach nm a0 a1 a2 a3 b0 b1 b2 b3 c0
+    meas tran qa find v(xcut.$nm) at=$&tl
+    meas tran qb find v(xcut.$nm) at=$&tc
+    let ch = ((qa lt 0.9) and (qb gt 0.9)) or ((qa gt 0.9) and (qb lt 0.9))
+    if ch
+      meas tran tx when v(xcut.$nm)=0.9 cross=1 from=$&tl
+      if tx lt tq
+        let tq = tx
+      end
+    end
+  end
+  let tf1 = 1
+  foreach o s0 s1 s2 s3 c4
+    meas tran vmx max v(xcut.$o) from=$&tl to=$&tc
+    meas tran vmn min v(xcut.$o) from=$&tl to=$&tc
+    let crossed = (vmx gt 0.9) and (vmn lt 0.9)
+    if crossed
+      meas tran tox when v(xcut.$o)=0.9 cross=1 from=$&tl to=$&tc
+      if tox lt tf1
+        let tf1 = tox
+      end
+    end
+  end
+  if tq lt 1
+    let dq = (tq - tl) * 1e12
+    if dq lt hq * 1e12
+      let hq = tq - tl
+    end
+  end
+  if tf1 lt 1
+    let ds = (tf1 - tl) * 1e12
+    if ds lt hs * 1e12
+      let hs = tf1 - tl
+      let hsi = i
+    end
+    echo "H $&i clock pin to first changing Q $&dq ps, to first adder output crossing $&ds ps"
+  end
+  let i = i + 1
+end
+let hqps = hq * 1e12
+let hsps = hs * 1e12
+echo "HOLD $tag T=$tper: min clock pin to first changing Q $&hqps ps, min clock pin to first adder output crossing $&hsps ps (cycle $&hsi)"
+if $?figs
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=2
+  * all 24 cycles in two panels of at most four traces
+  set curplottitle="Karthik-2025102038-I10-tformula-all-a-pex"
+  hardcopy ../../07_figures/p4/I10_tformula_all_a_pex.eps v(ck)+7.5 v(so0)+5 v(so1)+2.5 v(so2) xlabel time ylabel V
+  set curplottitle="Karthik-2025102038-I10-tformula-all-b-pex"
+  hardcopy ../../07_figures/p4/I10_tformula_all_b_pex.eps v(ck)+5 v(so3)+2.5 v(cout) xlabel time ylabel V
+  set xbrushwidth=3
+  set curplottitle="Karthik-2025102038-I10-tformula-critical-pex"
+  let x1 = $tdel + 0.6 * $tper
+  let x2 = $tdel + 2.6 * $tper
+  hardcopy ../../07_figures/p4/I10_tformula_critical_pex.eps v(ck)+7.5 v(xcut.c0)+5 v(xcut.c4)+2.5 v(cout) xlimit $&x1 $&x2 xlabel time ylabel V
+  set xbrushwidth=2
+  set curplottitle="Karthik-2025102038-I11-supply-current-pex"
+  let x1 = $tdel + $tper
+  let x2 = $tdel + 7 * $tper
+  * supply currents in mA (sign flipped: positive = current delivered by the source) and the clock pin in V
+  let i_core_mA = -1e3 * i(vcore)
+  let i_ff_mA = -1e3 * i(vff)
+  let ck_V = v(ck)
+  hardcopy ../../07_figures/p4/I11_current_pex.eps i_ff_mA i_core_mA ck_V xlimit $&x1 $&x2 xlabel time ylabel mA
+end
+quit

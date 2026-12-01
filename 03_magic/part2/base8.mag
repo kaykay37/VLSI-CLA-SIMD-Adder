@@ -1,0 +1,128 @@
+magic
+tech scmos
+timestamp 1795992399
+<< checkpaint >>
+rect -91 -92 1601 475
+<< metal1 >>
+rect 688 376 832 384
+rect -16 196 -8 204
+rect 688 194 820 200
+rect 688 192 815 194
+rect 512 189 815 192
+rect 512 184 820 189
+rect 835 194 841 196
+rect 840 189 841 194
+rect 835 188 841 189
+rect 512 0 832 8
+<< m2contact >>
+rect 815 189 820 194
+rect 835 189 840 194
+<< metal2 >>
+rect 820 189 835 194
+<< metal4 >>
+rect 384 424 387 432
+rect 384 404 387 419
+rect 474 405 477 408
+rect 546 405 549 408
+rect 618 405 621 408
+rect 690 405 693 408
+rect 768 270 771 419
+rect 1224 405 1227 408
+rect 1314 405 1317 408
+rect 1386 405 1389 408
+rect 1458 405 1461 408
+rect 1530 405 1533 408
+rect 38 -24 41 -21
+rect 48 -24 51 -21
+rect 166 -24 169 -21
+rect 176 -24 179 -21
+rect 294 -24 297 -21
+rect 304 -24 307 -21
+rect 422 -24 425 -21
+rect 432 -24 435 -21
+rect 878 -24 881 -21
+rect 888 -24 891 -21
+rect 1006 -24 1009 -21
+rect 1016 -24 1019 -21
+rect 1134 -24 1137 -21
+rect 1144 -24 1147 -21
+rect 1262 -24 1265 -21
+rect 1272 -24 1275 -21
+<< m5contact >>
+rect 383 419 388 424
+rect 767 419 772 424
+rect 767 265 772 270
+<< metal5 >>
+rect 388 420 767 423
+rect -24 266 -21 269
+rect 772 266 820 269
+use cla4  CLA0
+timestamp 1795992398
+transform 1 0 0 0 1 0
+box -24 -25 694 408
+use cla4  CLA1
+timestamp 1795992398
+transform 1 0 840 0 1 0
+box -24 -25 694 408
+<< labels >>
+rlabel metal4 49 -23 49 -23 0 a0
+port 1 nsew
+rlabel metal4 177 -23 177 -23 0 a1
+port 2 nsew
+rlabel metal4 305 -23 305 -23 0 a2
+port 3 nsew
+rlabel metal4 433 -23 433 -23 0 a3
+port 4 nsew
+rlabel metal4 889 -23 889 -23 0 a4
+port 5 nsew
+rlabel metal4 1017 -23 1017 -23 0 a5
+port 6 nsew
+rlabel metal4 1145 -23 1145 -23 0 a6
+port 7 nsew
+rlabel metal4 1273 -23 1273 -23 0 a7
+port 8 nsew
+rlabel metal4 39 -23 39 -23 0 b0
+port 9 nsew
+rlabel metal4 167 -23 167 -23 0 b1
+port 10 nsew
+rlabel metal4 295 -23 295 -23 0 b2
+port 11 nsew
+rlabel metal4 423 -23 423 -23 0 b3
+port 12 nsew
+rlabel metal4 879 -23 879 -23 0 b4
+port 13 nsew
+rlabel metal4 1007 -23 1007 -23 0 b5
+port 14 nsew
+rlabel metal4 1135 -23 1135 -23 0 b6
+port 15 nsew
+rlabel metal4 1263 -23 1263 -23 0 b7
+port 16 nsew
+rlabel metal5 -23 267 -23 267 0 cin0
+port 17 nsew
+rlabel metal4 475 406 475 406 0 s0
+port 18 nsew
+rlabel metal4 547 406 547 406 0 s1
+port 19 nsew
+rlabel metal4 619 406 619 406 0 s2
+port 20 nsew
+rlabel metal4 691 406 691 406 0 s3
+port 21 nsew
+rlabel metal4 1315 406 1315 406 0 s4
+port 22 nsew
+rlabel metal4 1387 406 1387 406 0 s5
+port 23 nsew
+rlabel metal4 1459 406 1459 406 0 s6
+port 24 nsew
+rlabel metal4 1531 406 1531 406 0 s7
+port 25 nsew
+rlabel metal4 385 430 385 430 0 cout0
+port 26 nsew
+rlabel metal4 1225 406 1225 406 0 cout1
+port 27 nsew
+rlabel metal1 600 188 600 188 0 vdd
+port 28 nsew
+rlabel metal1 -12 200 -12 200 0 gnd
+port 29 nsew
+<< properties >>
+string FIXED_BBOX -24 -24 1552 432
+<< end >>

@@ -1,0 +1,52 @@
+* fig1i_func.ngs : functional check (I.6b) of the full circuit at T = 2 ns, plus figures.
+* Run from this folder: ngspice -p < fig1i_func.ngs   ("set negtest" first for the negative test)
+source fig1i_func.sp
+run
+set tper = 2e-9
+set tdel = 0.5e-9
+* ---- checker: vector i is captured by the output DFFs at edge i+1; so[3:0], cout are read at
+* the source time of edge i+2 (the pins see that edge about 100 ps later and Q moves after
+* tclk-q) and must equal a + b + c0 of vector i, every level above 90% or below 10% of VDD.
+compose va values 0 12 15 15 15 15 0 0 4 10 6 9 3 12 5 14 1 11 15 11 0 0 1 8
+compose vb values 0 15 0 0 0 15 0 4 4 5 3 7 12 10 11 1 1 1 1 6 15 0 0 15
+compose vc values 0 0 0 1 0 1 0 1 1 0 1 0 1 0 1 1 0 0 0 1 1 0 0 0
+compose pw values 1 2 4 8 16
+let nerr = 0
+let i = 0
+while i lt 24
+  let want = va[i] + vb[i] + vc[i]
+  if $?negtest
+    let want = 31 - want
+  end
+  let tt = $tdel + (i + 2) * $tper
+  let q = 0
+  set lineq = ""
+  foreach o so0 so1 so2 so3 cout
+    let wb = floor(want / pw[q]) % 2
+    meas tran vv find v($o) at=$&tt
+    let bad = ((wb eq 1) and (vv lt 1.62)) or ((wb eq 0) and (vv gt 0.18))
+    if bad
+      let nerr = nerr + 1
+      echo "ERR vector $&i out=$o want=$&wb v=$&vv"
+    end
+    let q = q + 1
+  end
+  let i = i + 1
+end
+echo "SUMMARY T=2ns: 24 vectors x 5 outputs, $&nerr errors"
+if $?negtest
+else
+  set hcopypscolor=1
+  set color0=white
+  set color1=black
+  set xbrushwidth=3
+  set curplottitle="Karthik-2025102038-I6-func"
+  hardcopy ../../07_figures/p2/I6_func_all.eps v(clk_src)+15 v(c0)+12.5 v(so0)+10 v(so1)+7.5 v(so2)+5 v(so3)+2.5 v(cout) xlabel time ylabel voltage
+  * vectors 2 -> 3: the handout case (a = 1111, b = 0000, c0 0 -> 1), launched by edge 3 (6.5 ns)
+  set curplottitle="Karthik-2025102038-I6-func-handout"
+  hardcopy ../../07_figures/p2/I6_func_handout.eps v(ck_c0)+10 v(c0)+7.5 v(s3)+5 v(so3)+2.5 v(cout) xlimit 4n 10.5n xlabel time ylabel voltage
+  * vectors 0 -> 1: longest clock-to-last-output (to S3), launched by edge 1 (2.5 ns), captured by edge 2
+  set curplottitle="Karthik-2025102038-I6-func-worst"
+  hardcopy ../../07_figures/p2/I6_func_worst.eps v(ck_c0)+12.5 v(a3)+10 v(b0)+7.5 v(s3)+5 v(so3)+2.5 v(cout) xlimit 1.5n 6n xlabel time ylabel voltage
+end
+quit

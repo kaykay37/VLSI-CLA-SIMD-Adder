@@ -1,0 +1,19 @@
+* pg_dly.ngs : P/G block delays (I.5c), 50%-50% from the a0 pin to each output of slice 0.
+* Run from this folder:  (echo "set deck = pg_dly.sp"; cat pg_dly.ngs) | ngspice -p   (or pg_dly_pex.sp)
+* Prints "D <case> <output> <edge of a0> <delay in s>"; -1 means the output does not switch.
+source $deck
+foreach bv 0 1.8
+  alterparam b0v=$bv
+  reset
+  run
+  foreach o gb0 tb0 p0 pb0
+    let dr = -1
+    let df = -1
+    meas tran dr trig v(a0) val=0.9 rise=1 targ v($o) val=0.9 td=1.05n cross=1
+    meas tran df trig v(a0) val=0.9 fall=1 targ v($o) val=0.9 td=3.05n cross=1
+    echo "D b0=$bv $o a0rise $&dr"
+    echo "D b0=$bv $o a0fall $&df"
+  end
+  destroy all
+end
+quit

@@ -1,0 +1,28 @@
+* cla4_func.ngs : exhaustive check of the whole adder. "set negtest" first inverts the expected sums.
+source cla4_func.sp
+run
+let nerr = 0
+let k = 0
+while k lt 512
+  let tt = (k + 1) * 2e-9 - 100e-12
+  let c0v = k % 2
+  let av = floor(k / 2) % 16
+  let bv = floor(k / 32) % 16
+  let tot = av + bv + c0v
+  meas tran v0 find v(s0) at=$&tt
+  meas tran v1 find v(s1) at=$&tt
+  meas tran v2 find v(s2) at=$&tt
+  meas tran v3 find v(s3) at=$&tt
+  meas tran v4 find v(c4) at=$&tt
+  let got = (v0 gt 0.9) + 2 * (v1 gt 0.9) + 4 * (v2 gt 0.9) + 8 * (v3 gt 0.9) + 16 * (v4 gt 0.9)
+  if $?negtest
+    let tot = 31 - tot
+  end
+  if got ne tot
+    let nerr = nerr + 1
+    echo "ERR k=$&k a=$&av b=$&bv c0=$&c0v want=$&tot got=$&got"
+  end
+  let k = k + 1
+end
+echo "SUMMARY 512 vectors, $&nerr errors"
+quit

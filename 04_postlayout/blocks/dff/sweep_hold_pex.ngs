@@ -1,0 +1,100 @@
+* sweep_hold_pex.ngs : POST-LAYOUT copy of 02_spice/blocks/dff/sweep_hold.ngs (I.5c); DFF hold time, sweep and bisection inside ngspice (I.4b)
+* Run from this folder:  ngspice -p < sweep_hold.ngs
+* Q already holds the captured value; D moves away OFF after the test edge (source time).
+*   hold : smallest CLK-to-D offset at the pins (50% to 50%) for which Q moves by less than 10% of
+*          VDD (180 mV) after the edge. A negative value means D may change before the edge.
+* "D rising" = D moves 0 -> 1 after the edge, so a 0 has been captured.
+* Phases: 1 grid (2 ps), 2 bisection.
+source dff_hold_pex.sp
+set hcopypscolor=1
+set color0=white
+set color1=black
+set xbrushwidth=3
+foreach data 1 0
+  if $data eq 1
+    set vi=0
+    set vf=1.8
+    set dedge=rise
+    set name=rise
+    set fig=../../../07_figures/p3/I5_dff_hold_sweep_rise_pex.eps
+  else
+    set vi=1.8
+    set vf=0
+    set dedge=fall
+    set name=fall
+    set fig=../../../07_figures/p3/I5_dff_hold_sweep_fall_pex.eps
+  end
+  alterparam vi=$vi
+  alterparam vf=$vf
+  set phase=1
+  set o=200
+  set xl=( )
+  set yl=( )
+  set got=0
+  dowhile $phase lt 3
+    alterparam off={$o}p
+    reset
+    run
+    meas tran tc when v(clk)=0.9 td=2.5n rise=1
+    meas tran tdn when v(d)=0.9 td=2.0n $dedge=1
+    let pin = (tdn-tc)*1e12
+    meas tran qi find v(q) at=2.9n
+    meas tran qmx max v(q) from=2.9n to=3.95n
+    meas tran qmn min v(q) from=2.9n to=3.95n
+    let mv = qi-qmn
+    if $data eq 1
+      let mv = qmx-qi
+    end
+    let pass = mv lt 0.18
+    echo "POINT hold $name phase=$phase off=$o pin=$&pin move=$&mv"
+    if $phase eq 1
+      let px = pin + 1000
+      set xl=( $&px $xl )
+      set yl=( $&mv $yl )
+      if $got eq 0
+        if pass
+          set h=$o
+          set res=$&pin
+          set resm=$&mv
+        else
+          set l=$o
+          set got=1
+        end
+      end
+      let nx = $o - 2
+      set o=$&nx
+      if nx lt -100
+        set phase=2
+        let m = ($h + $l)/2
+        set o=$&m
+      end
+    else
+      if pass
+        set h=$o
+        set res=$&pin
+        set resm=$&mv
+      else
+        set l=$o
+      end
+      let w = $h - $l
+      let m = ($h + $l)/2
+      set o=$&m
+      if w lt 0.1
+        echo "RESULT hold $name th=$res move_at_limit=$resm off=$h"
+        set phase=3
+      end
+    end
+    destroy all
+  end
+  setplot new
+  * compose drops negative numbers, so the offsets are stored with 1000 added
+  compose px values $xl
+  let offset = px - 1000
+  compose qmove values $yl
+  let limit = 0.18*unitvec(length(offset))
+  setscale offset
+  set curplottitle="Karthik-2025102038-I5-dff-pex-hold-$name"
+  hardcopy $fig qmove limit xlabel CLK_to_D_offset_ps ylabel Q_movement_V xlimit -60 60 ylimit 0 2
+  destroy all
+end
+quit
